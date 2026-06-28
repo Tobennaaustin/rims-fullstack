@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-canvas text-espresso-900 font-sans;
+  }
+
+  /* Visible keyboard focus everywhere (accessibility floor). */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ember-500 ring-offset-2 ring-offset-canvas;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .input-base {
+    @apply w-full rounded-lg border border-espresso-900/15 bg-white px-3 py-2 text-sm
+      text-espresso-900 placeholder:text-espresso-900/40 shadow-sm transition
+      focus:border-ember-500 focus:ring-2 focus:ring-ember-500/20 disabled:opacity-60;
+  }
+
+  .label-base {
+    @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-espresso-900/60;
+  }
+
+  .card {
+    @apply rounded-xl border border-espresso-900/10 bg-white shadow-card;
+  }
+}
+
+/* Thin, unobtrusive scrollbars for dense tables. */
+::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(38, 32, 29, 0.18);
+  border-radius: 999px;
+}
