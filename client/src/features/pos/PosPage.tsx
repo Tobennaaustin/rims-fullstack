@@ -47,14 +47,38 @@ export function PosPage() {
   const change = paid > total ? Math.round((paid - total + Number.EPSILON) * 100) / 100 : 0;
 
   const addToCart = (product: Product) => {
+    const stock = product.quantityInStock ?? 0;
+    const existing = cart.find((l) => l.product.id === product.id);
+    const nextQty = (existing?.quantity ?? 0) + 1;
+
+    if (stock === 0) {
+      toast.error('Out of stock');
+      return;
+    }
+    if (nextQty > stock) {
+      toast.error(`Only ${stock} left in stock`);
+      return;
+    }
+
     setCart((prev) => {
-      const existing = prev.find((l) => l.product.id === product.id);
-      if (existing) return prev.map((l) => (l.product.id === product.id ? { ...l, quantity: l.quantity + 1 } : l));
+      const line = prev.find((l) => l.product.id === product.id);
+      if (line) return prev.map((l) => (l.product.id === product.id ? { ...l, quantity: l.quantity + 1 } : l));
       return [...prev, { product, quantity: 1 }];
     });
   };
 
   const setQty = (id: string, delta: number) => {
+    if (delta > 0) {
+      const line = cart.find((l) => l.product.id === id);
+      if (line) {
+        const stock = line.product.quantityInStock ?? 0;
+        if (line.quantity + delta > stock) {
+          toast.error(`Only ${stock} left in stock`);
+          return;
+        }
+      }
+    }
+
     setCart((prev) =>
       prev
         .map((l) => (l.product.id === id ? { ...l, quantity: l.quantity + delta } : l))
@@ -121,17 +145,34 @@ export function PosPage() {
             <EmptyState icon={<LuShoppingCart />} title="No products found" description="Try another search." />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {products.data.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => addToCart(p)}
-                  className="group flex flex-col rounded-xl border border-espresso-900/8 bg-white p-3 text-left shadow-card transition hover:border-ember-300 hover:shadow-pop"
-                >
-                  <span className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-espresso-900/45">{p.category}</span>
-                  <span className="line-clamp-2 flex-1 font-medium text-espresso-900">{p.name}</span>
-                  <span className="mt-2 font-mono text-sm font-bold text-ember-700">{formatMoney(p.sellingPrice)}</span>
-                </button>
-              ))}
+              {products.data.map((p) => {
+                const stock = p.quantityInStock ?? 0;
+                const inCart = cart.find((l) => l.product.id === p.id)?.quantity ?? 0;
+                const available = stock - inCart;
+                const outOfStock = available <= 0;
+                const lowStock = available > 0 && available <= p.reorderLevel;
+
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => addToCart(p)}
+                    disabled={outOfStock}
+                    className={cn(
+                      'group flex flex-col rounded-xl border border-espresso-900/8 bg-white p-3 text-left shadow-card transition hover:border-ember-300 hover:shadow-pop',
+                      outOfStock && 'cursor-not-allowed opacity-60',
+                    )}
+                  >
+                    <div className="mb-1 flex items-start justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-espresso-900/45">{p.category}</span>
+                      <Badge tone={outOfStock ? 'danger' : lowStock ? 'warning' : 'success'}>
+                        {outOfStock ? 'Out of stock' : `${available} left`}
+                      </Badge>
+                    </div>
+                    <span className="line-clamp-2 flex-1 font-medium text-espresso-900">{p.name}</span>
+                    <span className="mt-2 font-mono text-sm font-bold text-ember-700">{formatMoney(p.sellingPrice)}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
